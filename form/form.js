@@ -272,10 +272,14 @@ root.scrollIntoView();
 }
 root.querySelectorAll("[data-doc]").forEach((b) => b.addEventListener("click", () => showDoc(b.dataset.doc)));
 $("pricesLink").addEventListener("click", () => showDoc("prices"));
-// Kiosk: 3 minutes without a touch or key away from the first page, and the page starts over (nothing is kept).
+// Kiosk: 1 minute (Sava 2026-12-13) without a touch or key away from the first page, and the page starts over (nothing is kept).
+// Only while the page is on screen, and never on the last page, whose code the patient still has to send.
 let idle = Date.now();
-["pointerdown", "keydown", "input", "scroll"].forEach((ev) => document.addEventListener(ev, () => { idle = Date.now(); }, { passive: true }));
-setInterval(() => { if ($("start").hidden && Date.now() - idle > 180000) location.reload(); }, 10000);
+["pointerdown", "keydown", "input", "scroll", "visibilitychange"].forEach((ev) => document.addEventListener(ev, () => { idle = Date.now(); }, { passive: true }));
+setInterval(() => {
+  if (document.visibilityState !== "visible") { idle = Date.now(); return; }
+  if ($("start").hidden && $("done").hidden && Date.now() - idle > 60000) location.reload();
+}, 5000);
 $("docBack").addEventListener("click", () => { doc = null; $("doc").hidden = true; $("start").hidden = false; });
 $("begin").addEventListener("click", () => { $("start").hidden = true; $("form").hidden = false; toLine.hidden = !recipient; root.scrollIntoView(); });
 // A new registration on the same device (e.g. a tablet at reception): the page starts over, with nothing kept.
